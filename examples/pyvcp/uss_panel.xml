@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- PyVCP-Panel für AXIS: Spindelumrichter per USS. INI: [DISPLAY] PYVCP = uss_panel.xml,
+     [HAL] POSTGUI_HALFILE = uss_panel_postgui.hal -->
+<pyvcp>
+  <labelframe text="Spindel (USS)">
+    <hbox><led><halpin>"comm-ok"</halpin><on_color>"green"</on_color><off_color>"red"</off_color></led><label><text>"Verbindung"</text></label></hbox>
+    <hbox><led><halpin>"running"</halpin><on_color>"blue"</on_color></led><label><text>"Läuft"</text></label></hbox>
+    <hbox><led><halpin>"at-speed"</halpin><on_color>"green"</on_color></led><label><text>"Auf Drehzahl"</text></label></hbox>
+    <hbox><led><halpin>"fault"</halpin><on_color>"red"</on_color><off_color>"gray"</off_color></led><label><text>"Störung"</text></label></hbox>
+    <hbox><label><text>"Drehzahl 1/min"</text></label><number><halpin>"speed-rpm"</halpin><format>"6.0f"</format></number></hbox>
+    <hbox><label><text>"Frequenz Hz"</text></label><number><halpin>"freq-hz"</halpin><format>"6.2f"</format></number></hbox>
+    <hbox><label><text>"Strom A"</text></label><number><halpin>"current-a"</halpin><format>"5.1f"</format></number></hbox>
+    <hbox><label><text>"Zwischenkreis V"</text></label><number><halpin>"dcbus-v"</halpin><format>"4.0f"</format></number></hbox>
+    <hbox><label><text>"Letzte Störung F"</text></label><s32><halpin>"fault-code"</halpin></s32></hbox>
+    <label><text>"Leistung kW (geschätzt)"</text></label>
+    <bar><halpin>"power-kw"</halpin><max_>11</max_><format>"4.1f"</format></bar>
+    <label><text>"Last % (Strom/Nennstrom)"</text></label>
+    <bar><halpin>"load-pct"</halpin><max_>150</max_><format>"3.0f"</format></bar>
+    <button><halpin>"fault-reset"</halpin><text>"Störung quittieren"</text></button>
+  </labelframe>
+</pyvcp>

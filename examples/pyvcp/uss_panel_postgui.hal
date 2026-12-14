@@ -1,0 +1,14 @@
+# uss_panel_postgui.hal – Pins von uss-vfd auf das PyVCP-Panel legen (POSTGUI_HALFILE).
+# uss-vfd selbst wird vorher in einer normalen HALFILE geladen (uss_vfd.hal bzw. uss_vfd_nur_lesen.hal).
+net uss-comm-ok    uss-vfd.comm-ok     => pyvcp.comm-ok
+net uss-running    uss-vfd.running     => pyvcp.running
+net uss-at-speed-p uss-vfd.at-speed    => pyvcp.at-speed
+net uss-fault      uss-vfd.fault       => pyvcp.fault
+net uss-speed      uss-vfd.speed-rpm   => pyvcp.speed-rpm
+net uss-freq       uss-vfd.freq-hz     => pyvcp.freq-hz
+net uss-current    uss-vfd.current-a   => pyvcp.current-a
+net uss-dcbus      uss-vfd.dcbus-v     => pyvcp.dcbus-v
+net uss-fault-code uss-vfd.fault-code  => pyvcp.fault-code
+net uss-power      uss-vfd.power-kw    => pyvcp.power-kw
+net uss-load       uss-vfd.load-pct    => pyvcp.load-pct
+net uss-reset      pyvcp.fault-reset   => uss-vfd.fault-reset

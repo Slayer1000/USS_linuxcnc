@@ -1,0 +1,8 @@
+# uss_vfd_nur_lesen.hal – Beispiel: Umrichter nur überwachen, Spindel läuft weiter analog
+#
+# In der INI unter [HAL] als normale HALFILE eintragen (NICHT als POSTGUI_HALFILE):
+#     HALFILE = uss_vfd_nur_lesen.hal
+# Umrichter: P910 = 4 (Vor-Ort-Steuerung, USS darf lesen/schreiben/quittieren), P095 = 2.
+# Die Pins uss-vfd.* können dann z. B. in einem PyVCP-Panel angezeigt werden (examples/pyvcp/).
+
+loadusr -Wn uss-vfd uss_vfd --port /dev/ttyUSB0 --baud 9600 --addr 1 --pole-pairs 2
