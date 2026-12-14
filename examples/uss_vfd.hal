@@ -1,0 +1,22 @@
+# uss_vfd.hal – Beispiel: Spindelumrichter per USS lesen UND steuern
+#
+# In der INI unter [HAL] als normale HALFILE eintragen (NICHT als POSTGUI_HALFILE):
+#     HALFILE = uss_vfd.hal
+# Umrichter: P910 = 1, P006 = 0, P093 = 1, P095 = 2 (siehe README, Schritt 8).
+# Die bisherigen Netze zum analogen Spindelausgang (z. B. Mesa spinout/spinena/spindir) entfernen.
+
+loadusr -Wn uss-vfd uss_vfd --port /dev/ttyUSB0 --baud 9600 --addr 1 --pole-pairs 2 --control
+
+# Drehzahl in 1/min mit Vorzeichen (M3 +, M4 -, inkl. Override) und Spindel EIN
+net spindle-speed-cmd  spindle.0.speed-out  => uss-vfd.speed-cmd-rpm
+net spindle-on         spindle.0.on         => uss-vfd.enable
+
+# "Auf Drehzahl": Frequenz erreicht laut Zustandswort des Umrichters
+net spindle-at-speed   uss-vfd.at-speed     => spindle.0.at-speed
+
+# Istdrehzahl für Anzeige (1/s)
+loadrt scale names=uss-rpm2rps
+addf uss-rpm2rps servo-thread
+setp uss-rpm2rps.gain 0.016666667
+net spindle-rpm-fb     uss-vfd.speed-rpm    => uss-rpm2rps.in
+net spindle-rps-fb     uss-rpm2rps.out      => spindle.0.speed-in
