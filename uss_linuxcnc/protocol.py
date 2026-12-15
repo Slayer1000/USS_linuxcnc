@@ -185,7 +185,7 @@ class UssMaster:
         """Ein Telegramm senden und die Antwort lesen; bei Übertragungsfehlern wiederholen."""
         frame = build_frame(self.addr, ak, pnu, ind, pwe, self.stw, self.hsw)
         last = None
-        for _ in range(self.retries):
+        for _ in range(max(1, self.retries)):
             self.port.reset_input_buffer()
             if self.trace:
                 self.trace(">", frame)

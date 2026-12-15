@@ -176,6 +176,24 @@ P931 Letzte Warnung               0
 4. P091 / P092 wirklich gespeichert? Baudrate am PC: `--baud 9600`.
 5. 0 V verbunden?
 
+**Schnittstelle prüfen ohne Umrichter (Loopback):** Am Adapter bzw. am RS232-Stecker TxD und RxD
+brücken (RS232 Sub-D: Pin 2 und 3, Büroklammer reicht), dann:
+
+```bash
+uss_tool --port /dev/ttyUSB0 loopback
+```
+
+`OK` heißt: Port sendet und empfängt. `Nichts zurück` heißt: falscher Port, Brücke fehlt oder
+Schnittstelle im BIOS aus.
+
+**Dauerping** – sendet weiter, auch wenn keine Antwort kommt, und zählt OK/Fehler. Praktisch, um in Ruhe
+an den Schaltschrank zu gehen und die LEDs am Wandler bzw. die USS-Anzeige am Umrichter (P001 = 6)
+anzusehen:
+
+```bash
+uss_tool --port /dev/ttyUSB0 ping --loop
+```
+
 Den laufenden Zustand live ansehen (Strg+C beendet):
 
 ```bash

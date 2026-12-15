@@ -4,6 +4,8 @@ Erst die Verbindung prüfen, dann Parameter lesen, sichern und gezielt schreiben
 Beispiele:
 
     uss_tool --port /dev/ttyUSB0 ping
+    uss_tool --port /dev/ttyUSB0 ping --loop                 # Dauerping, auch ohne Antwort
+    uss_tool --port /dev/ttyUSB0 loopback                    # Schnittstelle prüfen (TxD/RxD gebrückt)
     uss_tool --port /dev/ttyUSB0 read 13 81 82 83 84
     uss_tool --port /dev/ttyUSB0 dump --file umrichter_2026-12-13.json
     uss_tool --port /dev/ttyUSB0 write 2 80              # Rohwert, Rückfrage vor dem Schreiben
@@ -104,6 +106,8 @@ def confirm(text, yes):
 
 
 def cmd_ping(m, args):
+    if args.loop:
+        return ping_loop(m, args)
     r = m.poll()
     print(f"Antwort von Adresse {r.addr}: ZSW={r.zsw:04x} ({r.zsw_text()}), Istwert={r.hiw}")
     for pnu in (922, 910, 930, 931):
@@ -111,6 +115,40 @@ def cmd_ping(m, args):
             print(f"P{pnu:03d} {label(pnu):28s} {m.read_param(pnu)}")
         except uss.UssError as e:
             print(f"P{pnu:03d} {label(pnu):28s} Fehler: {e}")
+
+
+def ping_loop(m, args):
+    """Dauerping: sendet weiter, auch wenn keine Antwort kommt (zum LED-Prüfen am Wandler)."""
+    ok = bad = 0
+    try:
+        while True:
+            try:
+                r = m.poll()
+                ok += 1
+                print(f"OK    {ok:6d}/{ok + bad:<6d} ZSW={r.zsw:04x} Istwert={r.hiw}", flush=True)
+            except uss.UssError as e:
+                bad += 1
+                print(f"FEHLER {bad:5d}/{ok + bad:<6d} {e}", flush=True)
+            time.sleep(args.interval)
+    except KeyboardInterrupt:
+        print(f"\n{ok} Antworten, {bad} ohne Antwort")
+
+
+def loopback(args):
+    """Schnittstelle ohne Umrichter prüfen: TxD und RxD am Stecker brücken (RS232: Pin 2-3)."""
+    if not args.port:
+        sys.exit("--port fehlt")
+    port = uss.open_serial(args.port, args.baud, 0.5)
+    port.reset_input_buffer()
+    test = b"USS-LOOPBACK-1234"
+    port.write(test)
+    got = port.read(len(test))
+    if got == test:
+        print(f"OK: {args.port} sendet und empfängt ({got!r}).")
+    elif got:
+        sys.exit(f"Falsche Daten zurück: {got!r} – Baudrate/Störung?")
+    else:
+        sys.exit(f"Nichts zurück auf {args.port}: Brücke gesteckt? Richtiger Port? Im BIOS aktiv?")
 
 
 def cmd_read(m, args):
@@ -244,7 +282,10 @@ def main(argv=None):
     p.add_argument("--yes", action="store_true", help="ohne Rückfrage")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("ping", help="Verbindung prüfen, Software-Stand und letzte Fehler lesen")
+    s = sub.add_parser("ping", help="Verbindung prüfen, Software-Stand und letzte Fehler lesen")
+    s.add_argument("--loop", action="store_true", help="Dauerping, läuft auch ohne Antwort weiter (Strg+C)")
+    s.add_argument("--interval", type=float, default=0.3)
+    sub.add_parser("loopback", help="Schnittstelle ohne Umrichter testen (TxD/RxD gebrückt)")
     s = sub.add_parser("read", help="Parameter lesen")
     s.add_argument("pnu", type=int, nargs="+")
     s = sub.add_parser("dump", help="alle Parameter lesen und optional als JSON sichern")
@@ -268,6 +309,8 @@ def main(argv=None):
     s.add_argument("--allow-run", action="store_true")
 
     args = p.parse_args(argv)
+    if args.cmd == "loopback":
+        return loopback(args)
     m = make_master(args)
     try:
         globals()[f"cmd_{args.cmd}"](m, args)
