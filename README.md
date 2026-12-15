@@ -101,6 +101,27 @@ Praktisch: Ein **PROFIBUS-Stecker** (z. B. Siemens 6ES7972-0BB…) passt direkt 
 4. **Keine zusätzlichen 5 V** einspeisen. Der Adapter wird über USB versorgt.
 5. Kabel **getrennt von Motor- und Leistungsleitungen** verlegen, Schirm an PE.
 
+### RS232/RS485-Wandler an einer COM-Schnittstelle (z. B. Phoenix PSM-EG-RS232/RS485-P/2D)
+
+Statt eines USB-Adapters geht auch ein Wandler an der eingebauten COM-Schnittstelle (`/dev/ttyS0`).
+Viele dieser Wandler schalten die Senderichtung über die **RTS-Leitung** um. Dann gilt:
+
+1. **1:1-Kabel mit allen Adern** (mindestens Pin 2, 3, 5, 7, 8). Ein gekreuztes 3-Draht-Nullmodemkabel
+   geht nicht, weil RTS fehlt.
+2. Am Wandler die RTS-Logik so einstellen, dass **RTS = 1 Senden** bedeutet
+   (Phoenix PSM-EG: Brücke X6 auf 3–4, S1 auf DTE, Abschluss 180R aus, wenn der Stecker terminiert).
+3. Die Programme mit **`--rts high`** aufrufen: RTS geht nur während des Sendens auf 1 und wird nach
+   der berechneten Sendezeit sofort auf Empfang geschaltet. Der Umrichter antwortet sehr schnell –
+   ohne diese Option kommt keine oder nur eine halbe Antwort.
+
+```bash
+uss_tool --port /dev/ttyS0 --rts high --raw ping
+```
+
+Fehlt der Anfang der Antwort trotzdem, mit `--rts-guard 0` probieren. Kann der Linux-Treiber den
+RS485-Modus selbst, wird er automatisch genutzt (`--raw` zeigt, wer umschaltet; `--rts-soft` erzwingt
+das Programm). In der HAL-Datei: `loadusr -Wn uss-vfd uss_vfd --port /dev/ttyS0 --rts high ...`
+
 ## 3. Software installieren
 
 Auf dem LinuxCNC-Rechner im Terminal:
@@ -395,7 +416,7 @@ Präfix `uss-vfd.` (änderbar mit `--name`).
 | `enable` | bit | Spindel EIN (nur mit `--control`) |
 | `speed-cmd-rpm` | float | Drehzahl mit Vorzeichen (nur mit `--control`) |
 
-**Aufrufoptionen** (`uss_vfd --help`): `--port`, `--baud` (9600), `--addr` (1), `--pole-pairs` (2),
+**Aufrufoptionen** (`uss_vfd --help`): `--port`, `--baud` (9600), `--addr` (1), `--pole-pairs` (2), `--rts high|low`,
 `--name` (uss-vfd), `--control`, `--sim` (simulierter Umrichter), `--no-hal` (Werte auf der Konsole ausgeben).
 
 ## 11. Fehlersuche
@@ -415,7 +436,8 @@ Präfix `uss-vfd.` (änderbar mit `--name`).
 | Problem | Ursache / Lösung |
 |---------|------------------|
 | `Permission denied: /dev/ttyUSB0` | Benutzer nicht in der Gruppe `dialout` (Schritt 3), danach ab- und anmelden |
-| Keine Antwort | A/B tauschen, 0 V verbinden, P091/P092 prüfen, richtiger Port |
+| Keine Antwort | A/B tauschen, 0 V verbinden, P091/P092 prüfen, richtiger Port; bei RS232/RS485-Wandler `--rts high` (siehe Schritt 2) |
+| Antwort ohne Anfang („Antwort hat 7 statt 14 Bytes“) | Wandler schaltet zu spät auf Empfang: `--rts high`, ggf. `--rts-guard 0` |
 | Gelegentlich Telegrammfehler (`comm-errors` steigt) | Abschlusswiderstand, Schirm an PE, Kabel weg von Motorleitungen, getrennter Adapter |
 | Schreiben wird abgelehnt („keine Rechte“) | P009 = 3 setzen; manche Parameter nur bei stehendem Motor änderbar |
 | Bildschirm bleibt beim Start schwarz | `loadusr` steht in einer POSTGUI-Datei → in eine normale `HALFILE` verschieben |

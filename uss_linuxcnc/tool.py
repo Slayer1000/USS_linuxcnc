@@ -95,7 +95,12 @@ def make_master(args):
         if not args.port:
             sys.exit("--port fehlt (z. B. /dev/ttyUSB0) oder --sim verwenden")
         port = uss.open_serial(args.port, args.baud, args.timeout)
-    return uss.UssMaster(port, addr=args.addr, retries=args.retries, trace=trace)
+    m = uss.UssMaster(port, addr=args.addr, retries=args.retries, trace=trace, rts=args.rts,
+                      rts_guard=args.rts_guard / 1000.0, rts_kernel=not args.rts_soft)
+    if args.rts and args.raw:
+        print(f"  RTS-Umschaltung: {'Linux-Treiber (RS485-Modus)' if m.rts_kernel else 'Programm (Zeit)'}",
+              file=sys.stderr)
+    return m
 
 
 def confirm(text, yes):
@@ -278,6 +283,13 @@ def main(argv=None):
     p.add_argument("--timeout", type=float, default=0.2, help="Antwortzeit in s")
     p.add_argument("--retries", type=int, default=3)
     p.add_argument("--raw", action="store_true", help="Telegramme hexadezimal ausgeben")
+    p.add_argument("--rts", choices=("high", "low"),
+                   help="Senderichtung per RTS schalten (RS232/RS485-Wandler ohne Automatik): "
+                        "RTS beim Senden high bzw. low")
+    p.add_argument("--rts-guard", type=float, default=0.2,
+                   help="ms nach dem letzten Zeichen, bevor RTS auf Empfang geht (Standard 0,2)")
+    p.add_argument("--rts-soft", action="store_true",
+                   help="RTS immer vom Programm schalten, nicht vom Linux-Treiber")
     p.add_argument("--sim", action="store_true", help="simulierter Umrichter statt Hardware")
     p.add_argument("--yes", action="store_true", help="ohne Rückfrage")
     sub = p.add_subparsers(dest="cmd", required=True)
