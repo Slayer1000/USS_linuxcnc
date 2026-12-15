@@ -93,7 +93,8 @@ def make_component(name, use_hal=True):
 class Poller:
     """Ein Zyklus pro Aufruf von ``step()``; trennt Protokoll und HAL, damit es testbar bleibt."""
 
-    def __init__(self, comp, open_port, addr=1, pole_pairs=2, clock=time.monotonic, control=False):
+    def __init__(self, comp, open_port, addr=1, pole_pairs=2, clock=time.monotonic, control=False, rts=None):
+        self.rts = rts
         self.c, self.open_port, self.addr, self.clock = comp, open_port, addr, clock
         self.control = control
         self.c["pole-pairs"] = pole_pairs
@@ -115,7 +116,7 @@ class Poller:
             return False
         self.next_retry = now + RETRY_EVERY
         try:
-            self.m = uss.UssMaster(self.open_port(), addr=self.addr, retries=2)
+            self.m = uss.UssMaster(self.open_port(), addr=self.addr, retries=2, rts=self.rts)
             self._command()
             self.m.poll()
         except Exception:
@@ -233,6 +234,8 @@ def main(argv=None):
     ap.add_argument("--no-hal", action="store_true", help="ohne HAL, Werte auf der Konsole ausgeben")
     ap.add_argument("--control", action="store_true",
                     help="Spindel per USS steuern (Umrichter P910 = 1, P006 = 0); sonst nur lesen")
+    ap.add_argument("--rts", choices=("high", "low"),
+                    help="Senderichtung per RTS schalten (RS232/RS485-Wandler ohne Automatik)")
     args = ap.parse_args(argv)
 
     if args.sim:
@@ -245,7 +248,7 @@ def main(argv=None):
             return uss.open_serial(args.port, args.baud, timeout=0.1)
 
     comp = make_component(args.name, use_hal=not args.no_hal)
-    poller = Poller(comp, open_port, args.addr, args.pole_pairs, control=args.control)
+    poller = Poller(comp, open_port, args.addr, args.pole_pairs, control=args.control, rts=args.rts)
     last_print = 0.0
     try:
         while True:
